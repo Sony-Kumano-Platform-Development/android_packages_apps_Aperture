@@ -40,6 +40,7 @@ class Camera private constructor(
     val logicalZoomRatios: SortedMap<Float, Float>,
     additionalVideoFrameRates: Map<Quality, Map<FrameRate, Boolean>>,
     val supportedExtensionModes: Set<Int>,
+    val enableSonyDistortionCorrection: Boolean,
 ) {
     /**
      * The [androidx.camera.core.CameraSelector] for this camera.
@@ -301,6 +302,8 @@ class Camera private constructor(
                 logicalZoomRatios,
                 additionalVideoFrameRates,
                 supportedExtensionModes,
+                overlaysRepository.enableSonyDistortionCorrection &&
+                    cameraId in overlaysRepository.sonyDistortionCorrectionCameraIds,
             )
         }
     }

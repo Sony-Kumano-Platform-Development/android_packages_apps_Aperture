@@ -85,4 +85,11 @@
     <!-- Whether we should use high resolution output size or not.
          See: StreamConfigurationMap.getHighResolutionOutputSizes() for more info. -->
     <bool name="config_enableHighResolution">true</bool>
+
+    <!-- Use Sony's private lens distortion correction request tag. -->
+    <bool name="config_enableSonyDistortionCorrection">false</bool>
+
+    <!-- Camera IDs that accept Sony's private distortion correction tag. -->
+    <string-array name="config_sonyDistortionCorrectionCameraIds">
+    </string-array>
 </resources>

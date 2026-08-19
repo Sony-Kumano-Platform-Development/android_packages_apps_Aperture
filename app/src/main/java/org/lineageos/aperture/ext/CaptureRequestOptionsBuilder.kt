@@ -130,6 +130,28 @@ fun CaptureRequestOptions.Builder.setDistortionCorrectionMode(
     this
 }
 
+/**
+ * Sony's camera HAL exposes lens correction through a private integer tag.
+ * The target device enables this through an Aperture resource overlay.
+ */
+@androidx.camera.camera2.interop.ExperimentalCamera2Interop
+fun CaptureRequestOptions.Builder.setSonyDistortionCorrectionMode(
+    enabled: Boolean,
+    distortionCorrectionMode: DistortionCorrectionMode?,
+) = if (enabled) {
+    val sonyMode = when (distortionCorrectionMode) {
+        DistortionCorrectionMode.OFF -> 0
+        DistortionCorrectionMode.FAST,
+        DistortionCorrectionMode.HIGH_QUALITY -> 1
+        // Sony's default mode is correction enabled.
+        null -> 1
+    }
+    setOrClearCaptureRequestOption(
+        CaptureRequest.Key("com.sonymobile.control.distortionCorrectionMode", Int::class.java),
+        sonyMode,
+    )
+} else this
+
 @androidx.camera.camera2.interop.ExperimentalCamera2Interop
 fun CaptureRequestOptions.Builder.setHotPixelMode(
     hotPixelMode: HotPixelMode?

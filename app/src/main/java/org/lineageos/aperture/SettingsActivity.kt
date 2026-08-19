@@ -374,7 +374,26 @@ class SettingsActivity : AppCompatActivity(R.layout.activity_settings) {
             get() = "${sharedPreferencesKeyPrefix}_invert"
     }
 
-    class ProcessingSettingsFragment : SettingsFragment(R.xml.processing_preferences)
+    class ProcessingSettingsFragment : SettingsFragment(R.xml.processing_preferences) {
+        override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+            super.onCreatePreferences(savedInstanceState, rootKey)
+
+            val aperture = requireContext().applicationContext as ApertureApplication
+            if (aperture.overlaysRepository.enableSonyDistortionCorrection) {
+                findPreference<ListPreference>("distortion_correction_mode")?.apply {
+                    // Sony exposes a boolean control, unlike the AOSP three-mode API.
+                    entries = arrayOf(
+                        getString(R.string.distortion_correction_mode_default),
+                        getString(R.string.distortion_correction_mode_off),
+                    )
+                    entryValues = arrayOf("default", "off")
+                    if (value !in entryValues) {
+                        value = "default"
+                    }
+                }
+            }
+        }
+    }
 
     companion object {
         private val LOG_TAG = SettingsActivity::class.simpleName!!
