@@ -88,6 +88,7 @@ import org.lineageos.aperture.ext.px
 import org.lineageos.aperture.ext.scale
 import org.lineageos.aperture.ext.setColorCorrectionAberrationMode
 import org.lineageos.aperture.ext.setDistortionCorrectionMode
+import org.lineageos.aperture.ext.setSonyDistortionCorrectionMode
 import org.lineageos.aperture.ext.setEdgeMode
 import org.lineageos.aperture.ext.setFrameRate
 import org.lineageos.aperture.ext.setHotPixelMode
@@ -105,6 +106,7 @@ import org.lineageos.aperture.models.CameraConfiguration
 import org.lineageos.aperture.models.CameraFacing
 import org.lineageos.aperture.models.CameraMode
 import org.lineageos.aperture.models.CameraState
+import org.lineageos.aperture.models.DistortionCorrectionMode
 import org.lineageos.aperture.models.Event
 import org.lineageos.aperture.models.FlashMode
 import org.lineageos.aperture.models.GestureAction
@@ -1649,7 +1651,17 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 .setNoiseReductionMode(camera2Options.noiseReductionMode)
                 .setShadingMode(camera2Options.shadingMode)
                 .setColorCorrectionAberrationMode(camera2Options.colorCorrectionAberrationMode)
-                .setDistortionCorrectionMode(camera2Options.distortionCorrectionMode)
+                .setDistortionCorrectionMode(
+                    if (cameraConfiguration.camera.enableSonyDistortionCorrection) {
+                        DistortionCorrectionMode.OFF
+                    } else {
+                        camera2Options.distortionCorrectionMode
+                    }
+                )
+                .setSonyDistortionCorrectionMode(
+                    cameraConfiguration.camera.enableSonyDistortionCorrection,
+                    camera2Options.distortionCorrectionMode,
+                )
                 .setHotPixelMode(camera2Options.hotPixelMode)
                 .build()
             )

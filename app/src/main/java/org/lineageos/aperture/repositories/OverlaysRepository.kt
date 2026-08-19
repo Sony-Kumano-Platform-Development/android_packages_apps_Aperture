@@ -130,6 +130,14 @@ class OverlaysRepository(private val context: Context) {
      */
     val enableHighResolution = getBoolean(R.bool.config_enableHighResolution)
 
+    /** Whether to use Sony's private distortion correction request tag. */
+    val enableSonyDistortionCorrection =
+        getBoolean(R.bool.config_enableSonyDistortionCorrection)
+
+    /** Camera IDs safe for Sony's private distortion correction tag. */
+    val sonyDistortionCorrectionCameraIds =
+        getStringArray(R.array.config_sonyDistortionCorrectionCameraIds).toSet()
+
     private fun getBoolean(id: Int) = rroResources.firstNotNullOfOrNull {
         runCatching {
             it.getBoolean(id)
