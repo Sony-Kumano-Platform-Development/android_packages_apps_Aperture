@@ -1506,6 +1506,17 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             }) not supported by camera ${cameraConfiguration.camera.cameraId}"
         }
 
+        // Prefer the HAL's video preview size, keeping CameraX's other choices in order.
+        val previewSize = (cameraConfiguration as? CameraConfiguration.Video)
+            ?.camera?.preferredVideoPreviewSize
+        viewModel.cameraController.previewResolutionSelector = previewSize?.let { preferred ->
+            ResolutionSelector.Builder()
+                .setResolutionFilter { sizes, _ ->
+                    sizes.sortedByDescending { it == preferred }
+                }
+                .build()
+        }
+
         // Initialize the use case we want and set its properties
         val cameraUseCases = when (cameraConfiguration) {
             is CameraConfiguration.Photo -> {

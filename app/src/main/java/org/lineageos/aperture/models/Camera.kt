@@ -8,6 +8,7 @@ package org.lineageos.aperture.models
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraMetadata
 import android.os.Build
+import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -117,6 +118,26 @@ class Camera private constructor(
                 }.map { dynamicRangeToQualities -> dynamicRangeToQualities.key }.toSet()
             )
         }
+
+    val preferredVideoPreviewSize: Size? by lazy {
+        if (!enableSonyDistortionCorrection) return@lazy null
+
+        // Sony reports the preferred preview width and height as an int32 pair.
+        val dimensions = try {
+            camera2CameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.Key(
+                    "com.sonymobile.scaler.preferredVideoPreviewSize",
+                    IntArray::class.java,
+                )
+            )
+        } catch (_: IllegalArgumentException) {
+            // The vendor tag may be absent on older HALs.
+            null
+        }
+
+        dimensions?.takeIf { it.size == 2 && it[0] > 0 && it[1] > 0 }
+            ?.let { Size(it[0], it[1]) }
+    }
 
     val supportedVideoStabilizationModes = buildList {
         add(VideoStabilizationMode.OFF)
