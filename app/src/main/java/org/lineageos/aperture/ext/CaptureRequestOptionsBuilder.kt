@@ -138,7 +138,7 @@ fun CaptureRequestOptions.Builder.setDistortionCorrectionMode(
 fun CaptureRequestOptions.Builder.setSonyDistortionCorrectionMode(
     enabled: Boolean,
     distortionCorrectionMode: DistortionCorrectionMode?,
-) = if (enabled) {
+) = if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
     val sonyMode = when (distortionCorrectionMode) {
         DistortionCorrectionMode.OFF -> 0
         DistortionCorrectionMode.FAST,

@@ -120,7 +120,7 @@ class Camera private constructor(
         }
 
     val preferredVideoPreviewSize: Size? by lazy {
-        if (!enableSonyDistortionCorrection) return@lazy null
+        if (!enableSonyDistortionCorrection || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@lazy null
 
         // Sony reports the preferred preview width and height as an int32 pair.
         val dimensions = try {
