@@ -119,6 +119,29 @@ class Camera private constructor(
             )
         }
 
+    val sonyStillHdrModes: Set<Int> by lazy {
+        if (!enableSonyDistortionCorrection || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@lazy emptySet()
+
+        fun modes(name: String) = try {
+            camera2CameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.Key(name, IntArray::class.java)
+            )?.toSet().orEmpty()
+        } catch (_: IllegalArgumentException) {
+            emptySet<Int>()
+        }
+
+        val hdr = modes("com.sonymobile.control.availableStillHdrModes")
+        val scenes = modes("com.sonymobile.statistics.info.availableSceneDetectMode")
+        val conditions = modes("com.sonymobile.statistics.info.availableConditionDetectMode")
+        buildSet {
+            if (0 in scenes && 0 in conditions && 0 in hdr && 1 in hdr) {
+                add(0)
+                add(1)
+                if (2 in hdr && 1 in scenes && 1 in conditions) add(2)
+            }
+        }
+    }
+
     val preferredVideoPreviewSize: Size? by lazy {
         if (!enableSonyDistortionCorrection || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@lazy null
 

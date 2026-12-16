@@ -252,4 +252,7 @@
     <string name="video_mirror_mode_off">Off</string>
     <string name="video_mirror_mode_on">On</string>
     <string name="video_mirror_mode_on_ffc_only">Front facing camera only</string>
+    <string name="sony_hdr_off" translatable="false">HDR OFF</string>
+    <string name="sony_hdr_on" translatable="false">HDR ON</string>
+    <string name="sony_hdr_auto" translatable="false">HDR AUTO</string>
 </resources>

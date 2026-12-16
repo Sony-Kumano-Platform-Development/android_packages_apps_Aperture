@@ -15,6 +15,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.ColorDrawable
+import android.hardware.camera2.CaptureRequest
 import android.icu.text.DecimalFormat
 import android.net.Uri
 import android.os.Build
@@ -156,6 +157,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     private val cameraModeSelectorLayout by lazy { findViewById<CameraModeSelectorLayout>(R.id.cameraModeSelectorLayout) }
     private val capturePreviewLayout by lazy { findViewById<CapturePreviewLayout>(R.id.capturePreviewLayout) }
     private val countDownView by lazy { findViewById<CountDownView>(R.id.countDownView) }
+    private enum class StillHdr(val value: Int, val label: Int, val icon: Int) {
+        OFF(0, R.string.sony_hdr_off, R.drawable.ic_hdr_off),
+        ON(1, R.string.sony_hdr_on, R.drawable.ic_hdr_on),
+        AUTO(2, R.string.sony_hdr_auto, R.drawable.ic_hdr_auto),
+    }
+
+    private val sonyStillHdrButton by lazy { findViewById<Button>(R.id.sonyStillHdrButton) }
     private val effectButton by lazy { findViewById<Button>(R.id.effectButton) }
     private val exposureLevel by lazy { findViewById<VerticalSlider>(R.id.exposureLevel) }
     private val flashButton by lazy { findViewById<ImageButton>(R.id.flashButton) }
@@ -877,6 +885,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 timerButton.isEnabled = cameraState == CameraState.IDLE
                 aspectRatioButton.isEnabled = cameraState == CameraState.IDLE
                 effectButton.isEnabled = cameraState == CameraState.IDLE
+                sonyStillHdrButton.isEnabled = cameraState == CameraState.IDLE
                 settingsButton.isEnabled = cameraState == CameraState.IDLE
 
                 lensSelectorLayout.setCameraState(cameraState)
@@ -1482,6 +1491,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         previewBlurView.freeze()
         previewBlurView.isVisible = true
 
+        sonyStillHdrButton.isVisible = false
         // Unbind previous use cases
         viewModel.cameraController.unbind()
 
@@ -1654,6 +1664,56 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
             val camera2Options = cameraConfiguration.camera2Options
 
+            val hdrModes = if (
+                cameraConfiguration is CameraConfiguration.Photo &&
+                cameraConfiguration.photoOutputFormat == PhotoOutputFormat.JPEG &&
+                cameraConfiguration.extensionMode == ExtensionMode.NONE
+            ) {
+                StillHdr.entries.filter { it.value in cameraConfiguration.camera.sonyStillHdrModes }
+            } else {
+                emptyList()
+            }
+
+            fun CaptureRequestOptions.Builder.setStillHdr(mode: StillHdr) = apply {
+                // The Sony HAL validates the two detection flags together.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    return@apply
+                }
+                val detect = if (mode == StillHdr.AUTO) 1 else 0
+                setCaptureRequestOption(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+                setCaptureRequestOption(
+                    CaptureRequest.Key("com.sonymobile.statistics.conditionDetectMode", Int::class.java),
+                    detect,
+                )
+                setCaptureRequestOption(
+                    CaptureRequest.Key("com.sonymobile.statistics.sceneDetectMode", Int::class.java),
+                    detect,
+                )
+                setCaptureRequestOption(
+                    CaptureRequest.Key("com.sonymobile.control.stillHdrMode", Int::class.java),
+                    mode.value,
+                )
+            }
+
+            if (hdrModes.isNotEmpty()) {
+                fun showMode(mode: StillHdr) {
+                    sonyStillHdrButton.setText(mode.label)
+                    sonyStillHdrButton.setCompoundDrawablesWithIntrinsicBounds(0, mode.icon, 0, 0)
+                }
+
+                var index = 0
+                showMode(hdrModes[index])
+                sonyStillHdrButton.isVisible = true
+                sonyStillHdrButton.setOnClickListener {
+                    index = (index + 1) % hdrModes.size
+                    val mode = hdrModes[index]
+                    camera2CameraControl.addCaptureRequestOptions(
+                        CaptureRequestOptions.Builder().setStillHdr(mode).build()
+                    )
+                    showMode(mode)
+                }
+            }
+
             // Set Camera2 CaptureRequest options
             camera2CameraControl.setCaptureRequestOptions(CaptureRequestOptions.Builder()
                 .setFrameRate(
@@ -1690,6 +1750,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                     camera2Options.distortionCorrectionMode,
                 )
                 .setHotPixelMode(camera2Options.hotPixelMode)
+                .apply { if (hdrModes.isNotEmpty()) setStillHdr(StillHdr.OFF) }
                 .build()
             )
         }

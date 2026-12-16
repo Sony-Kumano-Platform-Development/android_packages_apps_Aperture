@@ -154,6 +154,11 @@
                 android:drawableTop="@drawable/ic_blur_off"
                 android:text="@string/effect_none" />
 
+            <Button
+                android:id="@+id/sonyStillHdrButton"
+                style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
+                android:visibility="gone" />
+
             <!-- Video mode specific settings -->
             <Button
                 android:id="@+id/videoQualityButton"
