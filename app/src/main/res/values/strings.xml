@@ -255,4 +255,49 @@
     <string name="sony_hdr_off" translatable="false">HDR OFF</string>
     <string name="sony_hdr_on" translatable="false">HDR ON</string>
     <string name="sony_hdr_auto" translatable="false">HDR AUTO</string>
+    <string-array name="sony_scene_0">
+        <item>Off</item>
+        <item>Face</item>
+        <item>Action</item>
+        <item>Portrait</item>
+        <item>Landscape</item>
+        <item>Night</item>
+        <item>Night portrait</item>
+        <item>Theatre</item>
+        <item>Beach</item>
+        <item>Snow</item>
+        <item>Sunset</item>
+        <item>Steady photo</item>
+        <item>Fireworks</item>
+        <item>Sports</item>
+        <item>Party</item>
+        <item>Candlelight</item>
+        <item>Barcode</item>
+        <item>High-speed video</item>
+        <item>HDR scene</item>
+        <item>Low-light face</item>
+    </string-array>
+    <string-array name="sony_scene_100">
+        <item>Auto</item>
+        <item>Document</item>
+        <item>Backlight</item>
+        <item>Backlit portrait</item>
+        <item>Low light</item>
+        <item>Baby</item>
+        <item>Spotlight</item>
+        <item>Food</item>
+        <item>Panorama</item>
+        <item>Pet</item>
+        <item>Anti-motion blur</item>
+        <item>Handheld twilight</item>
+        <item>High sensitivity</item>
+    </string-array>
+    <string-array name="sony_condition_0">
+        <item>Unknown</item>
+        <item>Moving</item>
+        <item>Steady</item>
+        <item>Walking</item>
+    </string-array>
+    <string name="sony_scene_status">%1$s · %2$s</string>
+    <string name="sony_scene_waiting">Detecting…</string>
 </resources>

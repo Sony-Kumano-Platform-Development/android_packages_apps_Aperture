@@ -185,4 +185,49 @@
     <string name="video_mirror_mode_off">关</string>
     <string name="video_mirror_mode_on">开</string>
     <string name="video_mirror_mode_on_ffc_only">仅前置摄像头</string>
+    <string-array name="sony_scene_0">
+        <item>未识别</item>
+        <item>人脸</item>
+        <item>运动</item>
+        <item>人像</item>
+        <item>风景</item>
+        <item>夜景</item>
+        <item>夜景人像</item>
+        <item>剧场</item>
+        <item>海滩</item>
+        <item>雪景</item>
+        <item>日落</item>
+        <item>防抖拍照</item>
+        <item>烟花</item>
+        <item>体育</item>
+        <item>聚会</item>
+        <item>烛光</item>
+        <item>条码</item>
+        <item>高速录像</item>
+        <item>HDR 场景</item>
+        <item>暗光人脸</item>
+    </string-array>
+    <string-array name="sony_scene_100">
+        <item>自动场景</item>
+        <item>文档</item>
+        <item>逆光</item>
+        <item>逆光人像</item>
+        <item>暗光</item>
+        <item>婴儿</item>
+        <item>聚光灯</item>
+        <item>美食</item>
+        <item>全景</item>
+        <item>宠物</item>
+        <item>运动防抖</item>
+        <item>手持夜景</item>
+        <item>高感光度</item>
+    </string-array>
+    <string-array name="sony_condition_0">
+        <item>状态未知</item>
+        <item>移动中</item>
+        <item>稳定</item>
+        <item>步行中</item>
+    </string-array>
+    <string name="sony_scene_status">%1$s · %2$s</string>
+    <string name="sony_scene_waiting">识别中…</string>
 </resources>

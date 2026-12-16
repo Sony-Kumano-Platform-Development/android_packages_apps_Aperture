@@ -15,7 +15,9 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
 import android.icu.text.DecimalFormat
 import android.net.Uri
 import android.os.Build
@@ -34,6 +36,7 @@ import android.widget.Button
 import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -44,6 +47,9 @@ import androidx.camera.core.AspectRatio
 import androidx.camera.core.ExperimentalZeroShutterLag
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.MirrorMode
+import androidx.camera.core.impl.CameraCaptureCallback
+import androidx.camera.core.impl.CameraCaptureResult
+import androidx.camera.core.impl.CameraInfoInternal
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.extensions.ExtensionMode
@@ -161,6 +167,75 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         OFF(0, R.string.sony_hdr_off, R.drawable.ic_hdr_off),
         ON(1, R.string.sony_hdr_on, R.drawable.ic_hdr_on),
         AUTO(2, R.string.sony_hdr_auto, R.drawable.ic_hdr_auto),
+    }
+
+    private val sceneIndicator by lazy {
+        findViewById<TextView>(R.id.sonySceneIndicator).apply {
+            background = GradientDrawable().apply {
+                setColor(0xB3000000.toInt())
+                cornerRadius = 24f * resources.displayMetrics.density
+            }
+        }
+    }
+
+    private var stopSceneUpdates: (() -> Unit)? = null
+
+    private fun updateSceneIndicator(auto: Boolean) {
+        stopSceneUpdates?.invoke()
+        stopSceneUpdates = null
+        sceneIndicator.isVisible = false
+        if (!auto || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+
+        // CameraController owns the Preview use case. Observe its session without adding a stream.
+        val info = viewModel.cameraController.cameraInfo as? CameraInfoInternal ?: return
+        val sceneKey = CaptureResult.Key("com.sonymobile.statistics.scene", Int::class.java)
+        val conditionKey = CaptureResult.Key("com.sonymobile.statistics.condition", Int::class.java)
+        val standard = resources.getStringArray(R.array.sony_scene_0)
+        val sony = resources.getStringArray(R.array.sony_scene_100)
+        val conditions = resources.getStringArray(R.array.sony_condition_0)
+        var active = true
+        var lastScene = -1
+        var lastCondition = -1
+        val callback = object : CameraCaptureCallback() {
+            override fun onCaptureCompleted(captureConfigId: Int, result: CameraCaptureResult) {
+                if (!active) return
+                val frame = result.captureResult ?: return
+                val scene: Int
+                val condition: Int
+                try {
+                    scene = frame[sceneKey] ?: -1
+                    condition = frame[conditionKey] ?: -1
+                } catch (_: IllegalArgumentException) {
+                    updateSceneIndicator(false)
+                    return
+                }
+                if (scene == lastScene && condition == lastCondition) return
+                lastScene = scene
+                lastCondition = condition
+                val name = standard.getOrNull(scene) ?: sony.getOrNull(scene - 100)
+                val icon = when (scene) {
+                    5, 6, 15, 19, 104, 111 -> R.drawable.ic_clear_night
+                    1, 3, 103, 105 -> R.drawable.ic_face_retouching_natural
+                    18 -> R.drawable.ic_hdr_on
+                    4, 8, 9, 10, 108 -> R.drawable.ic_image
+                    else -> R.drawable.ic_hdr_auto
+                }
+                sceneIndicator.setCompoundDrawablesWithIntrinsicBounds(icon, 0, 0, 0)
+                sceneIndicator.text = getString(
+                    R.string.sony_scene_status,
+                    name ?: if (scene < 0) "—" else "#$scene",
+                    conditions.getOrNull(condition) ?: "—",
+                )
+            }
+        }
+        sceneIndicator.setText(R.string.sony_scene_waiting)
+        sceneIndicator.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_hdr_auto, 0, 0, 0)
+        sceneIndicator.isVisible = true
+        info.addSessionCaptureCallback(mainExecutor, callback)
+        stopSceneUpdates = {
+            active = false
+            info.removeSessionCaptureCallback(callback)
+        }
     }
 
     private val sonyStillHdrButton by lazy { findViewById<Button>(R.id.sonyStillHdrButton) }
@@ -643,6 +718,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     }
 
     override fun onDestroy() {
+        stopSceneUpdates?.invoke()
+        stopSceneUpdates = null
+
         // Detach CameraController from ScreenFlashView
         screenFlashView.setController(null)
 
@@ -1491,6 +1569,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         previewBlurView.freeze()
         previewBlurView.isVisible = true
 
+        updateSceneIndicator(false)
         sonyStillHdrButton.isVisible = false
         // Unbind previous use cases
         viewModel.cameraController.unbind()
@@ -1697,6 +1776,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
             if (hdrModes.isNotEmpty()) {
                 fun showMode(mode: StillHdr) {
+                    updateSceneIndicator(mode == StillHdr.AUTO)
                     sonyStillHdrButton.setText(mode.label)
                     sonyStillHdrButton.setCompoundDrawablesWithIntrinsicBounds(0, mode.icon, 0, 0)
                 }
