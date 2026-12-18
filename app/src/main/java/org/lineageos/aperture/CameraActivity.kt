@@ -168,7 +168,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         ON(1, R.string.sony_hdr_on, R.drawable.ic_hdr_on),
         AUTO(2, R.string.sony_hdr_auto, R.drawable.ic_hdr_auto),
     }
-
+    private enum class MultiFrameNr(val value: Int, val label: Int, val icon: Int) {
+        OFF(0, R.string.sony_mfnr_off, R.drawable.ic_mfnr_off),
+        AUTO(1, R.string.sony_mfnr_auto, R.drawable.ic_mfnr_auto),
+    }
     private val sceneIndicator by lazy {
         findViewById<TextView>(R.id.sonySceneIndicator).apply {
             background = GradientDrawable().apply {
@@ -239,6 +242,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     }
 
     private val sonyStillHdrButton by lazy { findViewById<Button>(R.id.sonyStillHdrButton) }
+    private val sonyMfnrButton by lazy { findViewById<Button>(R.id.sonyMfnrButton) }
     private val effectButton by lazy { findViewById<Button>(R.id.effectButton) }
     private val exposureLevel by lazy { findViewById<VerticalSlider>(R.id.exposureLevel) }
     private val flashButton by lazy { findViewById<ImageButton>(R.id.flashButton) }
@@ -964,6 +968,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 aspectRatioButton.isEnabled = cameraState == CameraState.IDLE
                 effectButton.isEnabled = cameraState == CameraState.IDLE
                 sonyStillHdrButton.isEnabled = cameraState == CameraState.IDLE
+                sonyMfnrButton.isEnabled = cameraState == CameraState.IDLE
                 settingsButton.isEnabled = cameraState == CameraState.IDLE
 
                 lensSelectorLayout.setCameraState(cameraState)
@@ -1571,6 +1576,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         updateSceneIndicator(false)
         sonyStillHdrButton.isVisible = false
+        sonyMfnrButton.isVisible = false
         // Unbind previous use cases
         viewModel.cameraController.unbind()
 
@@ -1753,6 +1759,16 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 emptyList()
             }
 
+            val mfnrModes = if (
+                cameraConfiguration is CameraConfiguration.Photo &&
+                cameraConfiguration.photoOutputFormat == PhotoOutputFormat.JPEG &&
+                cameraConfiguration.extensionMode == ExtensionMode.NONE
+            ) {
+                MultiFrameNr.entries.filter { it.value in cameraConfiguration.camera.sonyMfnrModes }
+            } else {
+                emptyList()
+            }
+
             fun CaptureRequestOptions.Builder.setStillHdr(mode: StillHdr) = apply {
                 // The Sony HAL validates the two detection flags together.
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
@@ -1774,6 +1790,16 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 )
             }
 
+            fun CaptureRequestOptions.Builder.setMfnr(mode: MultiFrameNr) = apply {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    return@apply
+                }
+                setCaptureRequestOption(
+                    CaptureRequest.Key("com.sonymobile.control.multiFrameNrMode", Int::class.java),
+                    mode.value,
+                )
+            }
+
             if (hdrModes.isNotEmpty()) {
                 fun showMode(mode: StillHdr) {
                     updateSceneIndicator(mode == StillHdr.AUTO)
@@ -1789,6 +1815,25 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                     val mode = hdrModes[index]
                     camera2CameraControl.addCaptureRequestOptions(
                         CaptureRequestOptions.Builder().setStillHdr(mode).build()
+                    )
+                    showMode(mode)
+                }
+            }
+
+            if (mfnrModes.isNotEmpty()) {
+                fun showMode(mode: MultiFrameNr) {
+                    sonyMfnrButton.setText(mode.label)
+                    sonyMfnrButton.setCompoundDrawablesWithIntrinsicBounds(0, mode.icon, 0, 0)
+                }
+
+                var index = 0
+                showMode(mfnrModes[index])
+                sonyMfnrButton.isVisible = true
+                sonyMfnrButton.setOnClickListener {
+                    index = (index + 1) % mfnrModes.size
+                    val mode = mfnrModes[index]
+                    camera2CameraControl.addCaptureRequestOptions(
+                        CaptureRequestOptions.Builder().setMfnr(mode).build()
                     )
                     showMode(mode)
                 }
@@ -1831,6 +1876,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 )
                 .setHotPixelMode(camera2Options.hotPixelMode)
                 .apply { if (hdrModes.isNotEmpty()) setStillHdr(StillHdr.OFF) }
+                .apply { if (mfnrModes.isNotEmpty()) setMfnr(MultiFrameNr.OFF) }
                 .build()
             )
         }

@@ -141,7 +141,20 @@ class Camera private constructor(
             }
         }
     }
+    val sonyMfnrModes: Set<Int> by lazy {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@lazy emptySet()
 
+        fun modes(name: String) = try {
+            camera2CameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.Key(name, IntArray::class.java)
+            )?.toSet().orEmpty()
+        } catch (_: IllegalArgumentException) {
+            emptySet<Int>()
+        }
+
+        val mfnr = modes("com.sonymobile.control.availableMultiFrameNrModes")
+        if (0 in mfnr && 1 in mfnr) setOf(0, 1) else emptySet()
+    }
     val preferredVideoPreviewSize: Size? by lazy {
         if (!enableSonyDistortionCorrection || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@lazy null
 

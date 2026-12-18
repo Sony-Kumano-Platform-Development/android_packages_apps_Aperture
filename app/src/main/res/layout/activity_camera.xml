@@ -178,6 +178,11 @@
                 style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
                 android:visibility="gone" />
 
+            <Button
+                android:id="@+id/sonyMfnrButton"
+                style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
+                android:visibility="gone" />
+
             <!-- Video mode specific settings -->
             <Button
                 android:id="@+id/videoQualityButton"

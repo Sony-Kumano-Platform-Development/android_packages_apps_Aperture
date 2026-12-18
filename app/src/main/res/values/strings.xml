@@ -300,4 +300,6 @@
     </string-array>
     <string name="sony_scene_status">%1$s · %2$s</string>
     <string name="sony_scene_waiting">Detecting…</string>
+    <string name="sony_mfnr_off" translatable="false">MFNR OFF</string>
+    <string name="sony_mfnr_auto" translatable="false">MFNR AUTO</string>
 </resources>
